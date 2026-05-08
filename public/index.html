@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GPT Realtime Lab</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Codex local lab</p>
+          <h1>GPT Realtime Lab</h1>
+        </div>
+        <div class="status-card" id="serverStatus">Checking server</div>
+      </header>
+
+      <nav class="tabs" aria-label="Mode">
+        <button class="tab active" data-tab="openai" type="button">OpenAI</button>
+        <button class="tab" data-tab="xai" type="button">Grok</button>
+        <button class="tab" data-tab="elevenlabs" type="button">ElevenLabs</button>
+      </nav>
+
+      <section class="workbench">
+        <aside class="controls">
+          <section class="panel">
+            <div class="panel-heading">
+              <h2>Connection</h2>
+              <span id="connectionState" class="pill idle">idle</span>
+            </div>
+            <label>
+              API region
+              <select data-bind="common.baseUrl" id="baseUrl"></select>
+            </label>
+            <div class="grid two">
+              <label>
+                Secret TTL
+                <input data-bind="common.ttlSeconds" type="number" min="60" max="3600" step="30" />
+              </label>
+              <label>
+                Safety tag
+                <input data-bind="common.safetyIdentifier" type="text" autocomplete="off" />
+              </label>
+            </div>
+            <label>
+              Audio source
+              <select data-bind="media.source">
+                <option value="microphone">Microphone</option>
+                <option value="display">Tab or system audio</option>
+              </select>
+            </label>
+            <div class="toggles">
+              <label><input data-bind="media.echoCancellation" type="checkbox" /> Echo cancellation</label>
+              <label><input data-bind="media.noiseSuppression" type="checkbox" /> Browser noise suppression</label>
+              <label><input data-bind="media.autoGainControl" type="checkbox" /> Auto gain</label>
+            </div>
+            <label>
+              ICE servers
+              <textarea data-bind="media.iceServers" rows="2" placeholder="stun:stun.l.google.com:19302"></textarea>
+            </label>
+            <div class="button-row">
+              <button id="startButton" class="primary" type="button">Start call</button>
+              <button id="stopButton" type="button" disabled>Stop</button>
+            </div>
+          </section>
+
+          <section class="panel mode-panel" data-panel="openai">
+            <div class="panel-heading">
+              <h2>OpenAI</h2>
+              <span class="pill">voice + translate</span>
+            </div>
+            <label>
+              OpenAI mode
+              <select data-bind="common.openaiMode">
+                <option value="agent">Voice agent</option>
+                <option value="translate">Live translate</option>
+              </select>
+            </label>
+          </section>
+
+          <section class="panel mode-panel openai-agent-panel" data-panel="openai">
+            <div class="panel-heading">
+              <h2>Model</h2>
+              <span class="pill">gpt-realtime</span>
+            </div>
+            <label>
+              Realtime model
+              <select data-bind="realtime.model" id="realtimeModel"></select>
+            </label>
+            <label>
+              Reasoning effort
+              <select data-bind="realtime.reasoningEffort">
+                <option value="minimal">minimal</option>
+                <option value="low">low</option>
+                <option value="medium">medium</option>
+                <option value="high">high</option>
+              </select>
+            </label>
+            <label>
+              Output modality
+              <select data-bind="realtime.outputModality">
+                <option value="audio">audio</option>
+                <option value="text">text</option>
+              </select>
+            </label>
+            <div class="grid two">
+              <label>
+                Voice
+                <select data-bind="realtime.voice" id="voice"></select>
+              </label>
+              <label>
+                Speed
+                <input data-bind="realtime.outputSpeed" type="range" min="0.5" max="2" step="0.05" />
+              </label>
+            </div>
+          </section>
+
+          <section class="panel mode-panel openai-agent-panel" data-panel="openai">
+            <div class="panel-heading">
+              <h2>Audio</h2>
+              <span class="pill">input/output</span>
+            </div>
+            <div class="grid two">
+              <label>
+                Input format
+                <select data-bind="realtime.inputFormatType">
+                  <option value="audio/pcm">audio/pcm</option>
+                  <option value="audio/pcmu">audio/pcmu</option>
+                  <option value="audio/pcma">audio/pcma</option>
+                </select>
+              </label>
+              <label>
+                Input rate
+                <select data-bind="realtime.inputFormatRate">
+                  <option value="16000">16000</option>
+                  <option value="24000">24000</option>
+                  <option value="48000">48000</option>
+                </select>
+              </label>
+              <label>
+                Output format
+                <select data-bind="realtime.outputFormatType">
+                  <option value="audio/pcm">audio/pcm</option>
+                  <option value="audio/pcmu">audio/pcmu</option>
+                  <option value="audio/pcma">audio/pcma</option>
+                </select>
+              </label>
+              <label>
+                Output rate
+                <select data-bind="realtime.outputFormatRate">
+                  <option value="16000">16000</option>
+                  <option value="24000">24000</option>
+                  <option value="48000">48000</option>
+                </select>
+              </label>
+            </div>
+            <label>
+              Input noise reduction
+              <select data-bind="realtime.noiseReduction">
+                <option value="off">Off</option>
+                <option value="near_field">Near field</option>
+                <option value="far_field">Far field</option>
+              </select>
+            </label>
+            <div class="toggles">
+              <label><input data-bind="realtime.transcriptionEnabled" type="checkbox" /> Input transcription</label>
+            </div>
+            <div class="grid two">
+              <label>
+                Transcription model
+                <select data-bind="realtime.transcriptionModel" id="transcriptionModel"></select>
+              </label>
+              <label>
+                Language hint
+                <input data-bind="realtime.transcriptionLanguage" type="text" placeholder="en, es, ca..." />
+              </label>
+            </div>
+            <label>
+              Transcription prompt
+              <textarea data-bind="realtime.transcriptionPrompt" rows="2" placeholder="Vocabulary or spelling hints"></textarea>
+            </label>
+          </section>
+
+          <section class="panel mode-panel openai-agent-panel" data-panel="openai">
+            <div class="panel-heading">
+              <h2>Turn Detection</h2>
+              <span class="pill">VAD</span>
+            </div>
+            <label>
+              Mode
+              <select data-bind="realtime.turnDetection">
+                <option value="semantic_vad">Semantic VAD</option>
+                <option value="server_vad">Server VAD</option>
+                <option value="off">Off/manual</option>
+              </select>
+            </label>
+            <div class="grid two">
+              <label>
+                Semantic eagerness
+                <select data-bind="realtime.semanticEagerness">
+                  <option value="auto">auto</option>
+                  <option value="low">low</option>
+                  <option value="medium">medium</option>
+                  <option value="high">high</option>
+                </select>
+              </label>
+              <label>
+                Server threshold
+                <input data-bind="realtime.vadThreshold" type="range" min="0" max="1" step="0.05" />
+              </label>
+              <label>
+                Prefix padding ms
+                <input data-bind="realtime.prefixPaddingMs" type="number" min="0" max="2000" step="50" />
+              </label>
+              <label>
+                Silence ms
+                <input data-bind="realtime.silenceDurationMs" type="number" min="100" max="3000" step="50" />
+              </label>
+            </div>
+            <div class="toggles">
+              <label><input data-bind="realtime.createResponse" type="checkbox" /> Auto create response</label>
+              <label><input data-bind="realtime.interruptResponse" type="checkbox" /> Allow interruption</label>
+            </div>
+          </section>
+
+          <section class="panel mode-panel openai-agent-panel" data-panel="openai">
+            <div class="panel-heading">
+              <h2>Tools & Context</h2>
+              <span class="pill">advanced</span>
+            </div>
+            <label>
+              Tool choice
+              <select data-bind="realtime.toolChoice">
+                <option value="auto">auto</option>
+                <option value="none">none</option>
+                <option value="required">required</option>
+              </select>
+            </label>
+            <div class="toggles">
+              <label><input data-bind="realtime.includeWaitTool" type="checkbox" /> Wait/no-op tool</label>
+              <label><input data-bind="realtime.includeMeetingTool" type="checkbox" /> Meeting interest tool</label>
+              <label><input data-bind="realtime.includeDispositionTool" type="checkbox" /> Persona classifier tool</label>
+            </div>
+            <div class="grid two">
+              <label>
+                Max output mode
+                <select data-bind="realtime.maxOutputMode">
+                  <option value="inf">inf</option>
+                  <option value="number">number</option>
+                </select>
+              </label>
+              <label>
+                Max output tokens
+                <input data-bind="realtime.maxOutputTokens" type="number" min="1" max="32768" step="128" />
+              </label>
+              <label>
+                Tracing
+                <select data-bind="realtime.tracing">
+                  <option value="auto">auto</option>
+                  <option value="off">off</option>
+                </select>
+              </label>
+              <label>
+                Truncation
+                <select data-bind="realtime.truncationMode">
+                  <option value="auto">auto</option>
+                  <option value="retention_ratio">retention ratio</option>
+                  <option value="disabled">disabled</option>
+                </select>
+              </label>
+              <label>
+                Retention ratio
+                <input data-bind="realtime.retentionRatio" type="range" min="0.1" max="1" step="0.05" />
+              </label>
+              <label>
+                Post-instruction token cap
+                <input data-bind="realtime.postInstructionTokens" type="number" min="1" max="128000" step="500" />
+              </label>
+            </div>
+            <details>
+              <summary>Hosted prompt and compatibility</summary>
+              <div class="grid two inset">
+                <label>
+                  Prompt ID
+                  <input data-bind="realtime.promptId" type="text" />
+                </label>
+                <label>
+                  Prompt version
+                  <input data-bind="realtime.promptVersion" type="text" />
+                </label>
+              </div>
+              <div class="toggles">
+                <label><input data-bind="realtime.legacyTemperatureEnabled" type="checkbox" /> Send legacy temperature</label>
+              </div>
+              <label class="inset">
+                Legacy temperature
+                <input data-bind="realtime.legacyTemperature" type="range" min="0.6" max="1.2" step="0.05" />
+              </label>
+            </details>
+          </section>
+
+          <section class="panel mode-panel hidden openai-translate-panel" data-panel="openai">
+            <div class="panel-heading">
+              <h2>Translation</h2>
+              <span class="pill">gpt-translate</span>
+            </div>
+            <label>
+              Translation model
+              <input data-bind="translate.model" type="text" />
+            </label>
+            <div class="grid two">
+              <label>
+                Output language
+                <select data-bind="translate.targetLanguage" id="targetLanguage"></select>
+              </label>
+              <label>
+                Custom language code
+                <input id="customLanguage" type="text" placeholder="ca, nl..." />
+              </label>
+            </div>
+            <label>
+              Input noise reduction
+              <select data-bind="translate.noiseReduction">
+                <option value="off">Off</option>
+                <option value="near_field">Near field</option>
+                <option value="far_field">Far field</option>
+              </select>
+            </label>
+            <div class="toggles">
+              <label><input data-bind="translate.transcriptionEnabled" type="checkbox" /> Source transcript</label>
+            </div>
+            <label>
+              Transcript model
+              <select data-bind="translate.transcriptionModel" id="translateTranscriptionModel"></select>
+            </label>
+            <p class="note">Translation sessions expose target language, input transcription, and input noise reduction. The model adapts the output voice dynamically.</p>
+          </section>
+
+          <section class="panel mode-panel hidden" data-panel="xai">
+            <div class="panel-heading">
+              <h2>Grok Voice</h2>
+              <span class="pill">xAI</span>
+            </div>
+            <label>
+              Grok voice model
+              <select data-bind="xai.model" id="xaiModel"></select>
+            </label>
+            <label>
+              Voice
+              <select data-bind="xai.voice" id="xaiVoice"></select>
+            </label>
+            <div class="grid two">
+              <label>
+                Input rate
+                <select data-bind="xai.inputFormatRate">
+                  <option value="8000">8000</option>
+                  <option value="16000">16000</option>
+                  <option value="24000">24000</option>
+                  <option value="48000">48000</option>
+                </select>
+              </label>
+              <label>
+                Output rate
+                <select data-bind="xai.outputFormatRate">
+                  <option value="8000">8000</option>
+                  <option value="16000">16000</option>
+                  <option value="24000">24000</option>
+                  <option value="48000">48000</option>
+                </select>
+              </label>
+              <label>
+                VAD threshold
+                <input data-bind="xai.vadThreshold" type="range" min="0.1" max="0.9" step="0.05" />
+              </label>
+              <label>
+                Silence ms
+                <input data-bind="xai.silenceDurationMs" type="number" min="0" max="10000" step="100" />
+              </label>
+              <label>
+                Prefix padding ms
+                <input data-bind="xai.prefixPaddingMs" type="number" min="0" max="10000" step="100" />
+              </label>
+              <label>
+                Turn detection
+                <select data-bind="xai.turnDetection">
+                  <option value="server_vad">Server VAD</option>
+                  <option value="off">Manual/text</option>
+                </select>
+              </label>
+            </div>
+            <div class="toggles">
+              <label><input data-bind="xai.includeWaitTool" type="checkbox" /> Wait/no-op tool</label>
+              <label><input data-bind="xai.includeMeetingTool" type="checkbox" /> Meeting interest tool</label>
+              <label><input data-bind="xai.includeDispositionTool" type="checkbox" /> Persona classifier tool</label>
+            </div>
+            <p class="note">Grok Voice uses xAI WebSocket realtime. Browser auth uses a short-lived xAI client secret minted by this local server.</p>
+          </section>
+
+          <section class="panel mode-panel hidden" data-panel="elevenlabs">
+            <div class="panel-heading">
+              <h2>ElevenLabs</h2>
+              <span class="pill">ElevenAgents</span>
+            </div>
+            <label>
+              Agent ID
+              <input data-bind="elevenlabs.agentId" type="text" placeholder="Auto-created on first start" />
+            </label>
+            <label>
+              Agent name
+              <input data-bind="elevenlabs.name" type="text" />
+            </label>
+            <div class="grid two">
+              <label>
+                Voice
+                <select data-bind="elevenlabs.voiceId" id="elevenVoice"></select>
+              </label>
+              <label>
+                TTS model
+                <select data-bind="elevenlabs.ttsModel" id="elevenModel"></select>
+              </label>
+              <label>
+                LLM
+                <input data-bind="elevenlabs.llm" type="text" />
+              </label>
+              <label>
+                Language
+                <input data-bind="elevenlabs.language" type="text" />
+              </label>
+              <label>
+                Input format
+                <select data-bind="elevenlabs.inputFormat">
+                  <option value="pcm_8000">pcm_8000</option>
+                  <option value="pcm_16000">pcm_16000</option>
+                  <option value="pcm_22050">pcm_22050</option>
+                  <option value="pcm_24000">pcm_24000</option>
+                </select>
+              </label>
+              <label>
+                Input rate
+                <input data-bind="elevenlabs.inputRate" type="number" min="8000" max="48000" step="1000" />
+              </label>
+            </div>
+            <label>
+              First message
+              <textarea data-bind="elevenlabs.firstMessage" rows="2"></textarea>
+            </label>
+            <p class="note">If Agent ID is blank, Start creates a lab agent from the prompt and saves the returned ID in the UI.</p>
+          </section>
+        </aside>
+
+        <section class="stage">
+          <section class="panel hero-panel">
+            <div>
+              <p class="eyebrow" id="modeEyebrow">roleplay voice agent</p>
+              <h2 id="modeTitle">Staria cold-call simulator</h2>
+              <p id="modeSummary">You play the Castelldefels Ayuntamiento. The agent tries to qualify the project and book a technical meeting.</p>
+            </div>
+            <div class="meter" aria-hidden="true">
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+          </section>
+
+          <section class="panel composer mode-panel openai-agent-panel" data-panel="openai">
+            <label>
+              Agent instructions
+              <textarea data-bind="realtime.instructions" rows="12" spellcheck="true"></textarea>
+            </label>
+            <div class="button-row">
+              <button id="resetPromptButton" type="button">Reset Staria prompt</button>
+              <button id="copyPromptButton" type="button">Copy prompt</button>
+            </div>
+          </section>
+
+          <section class="panel composer mode-panel hidden" data-panel="xai">
+            <label>
+              Grok instructions
+              <textarea data-bind="xai.instructions" rows="12" spellcheck="true"></textarea>
+            </label>
+          </section>
+
+          <section class="panel composer mode-panel hidden" data-panel="elevenlabs">
+            <label>
+              ElevenLabs agent instructions
+              <textarea data-bind="elevenlabs.instructions" rows="12" spellcheck="true"></textarea>
+            </label>
+          </section>
+
+          <section class="panel composer">
+            <div class="panel-heading">
+              <h2>Talk & Send</h2>
+              <span id="dataChannelState" class="pill idle">data channel closed</span>
+            </div>
+            <div class="send-row">
+              <input id="textMessage" type="text" placeholder="Optional typed message to send into the realtime session" />
+              <button id="sendTextButton" type="button" disabled>Send</button>
+            </div>
+            <audio id="remoteAudio" autoplay></audio>
+          </section>
+
+          <section class="panel logs">
+            <div class="panel-heading">
+              <h2>Transcript & Events</h2>
+              <button id="clearLogButton" type="button">Clear</button>
+            </div>
+            <div id="transcript" class="transcript"></div>
+            <details class="payload-preview">
+              <summary>Payload preview</summary>
+              <pre id="payloadPreview"></pre>
+            </details>
+          </section>
+        </section>
+      </section>
+    </main>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
